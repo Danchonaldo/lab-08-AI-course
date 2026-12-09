@@ -4,3 +4,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .DS_Store
+*.egg-info/
+build/
+dist/
+# checkpoints are outputs, never committed
+*.ckpt
+*.ckpt.json
+checkpoints/
