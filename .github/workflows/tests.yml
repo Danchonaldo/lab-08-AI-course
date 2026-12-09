@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  uv:
+    name: uv sync + pytest (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install pinned dependencies from uv.lock
+        run: uv sync --locked --python 3.12
+      - name: Run the tests
+        run: uv run pytest -v
+      - name: Smoke test the README commands
+        shell: bash
+        run: |
+          uv run python -m shoplearn train --fee 200 --days 1000 --seed 0 --out ci.json
+          uv run python -m shoplearn train --fee 200 --days 2000 --seed 0 --resume ci.json --out ci.json
+          uv run python -m shoplearn evaluate ci.json
+          uv run python -m shoplearn compare --fee 200 --days 3000 --n-seeds 3
+
+  pip:
+    name: pip install -r requirements.txt + pytest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pinned dependencies in a fresh virtual environment
+        run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r requirements.txt
+      - name: Run the tests
+        run: .venv/bin/python -m pytest -v
