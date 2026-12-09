@@ -125,3 +125,14 @@ def test_inconsistent_payload_with_valid_checksum_is_rejected(tmp_path):
 def test_directory_instead_of_file(tmp_path):
     with pytest.raises(CheckpointError):
         checkpoint.load(tmp_path)
+
+
+@pytest.mark.skipif(__import__("os").name != "posix", reason="POSIX file modes")
+def test_checkpoint_gets_the_usual_file_mode(tmp_path):
+    import os
+    mask = os.umask(0o022)
+    try:
+        checkpoint.save(trained(1), tmp_path / "c.json")
+    finally:
+        os.umask(mask)
+    assert (tmp_path / "c.json").stat().st_mode & 0o777 == 0o644
